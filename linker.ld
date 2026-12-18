@@ -12,4 +12,7 @@ SECTIONS
     . = ALIGN(8);
     . = . + 0x4000;              /* reserve 16 KB for the stack */
     stack_top = .;
+    . = . + 0x1000;
+    irq_stack_top = .;
+
 }

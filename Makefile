@@ -1,20 +1,25 @@
 CROSS  = arm-none-eabi-
 CC     = $(CROSS)gcc
-CFLAGS = -mcpu=arm926ej-s -ffreestanding -nostdlib -Wall -Wextra -g -O0
+CFLAGS = -mcpu=arm926ej-s -ffreestanding -nostdlib -Wall -Wextra -g -O0 -MMD -MP
+
+SRCS = $(wildcard *.c)
+OBJS = boot.o $(SRCS:.c=.o)
 
 all: kernel.elf
 
-kernel.elf: boot.o kernel.o linker.ld
-	$(CC) $(CFLAGS) -nostartfiles -T linker.ld boot.o kernel.o -o kernel.elf
+kernel.elf: $(OBJS) linker.ld
+	$(CC) $(CFLAGS) -nostartfiles -T linker.ld $(OBJS) -o kernel.elf
 
-boot.o: boot.s
-	$(CC) $(CFLAGS) -c boot.s -o boot.o
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
-kernel.o: kernel.c
-	$(CC) $(CFLAGS) -c kernel.c -o kernel.o
+%.o: %.s
+	$(CC) $(CFLAGS) -c $< -o $@
 
 run: kernel.elf
 	qemu-system-arm -M versatilepb -m 32M -nographic -kernel kernel.elf
 
 clean:
-	rm -f *.o *.elf
+	rm -f *.o *.d *.elf
+
+-include $(OBJS:.o=.d)

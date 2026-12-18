@@ -1,26 +1,20 @@
-#define UART0_DR (*(volatile unsigned int *)0x101f1000)  /* data register */
-#define UART0_FR (*(volatile unsigned int *)0x101f1018)  /* flag register */
-#define UART_TXFF (1 << 5)                               /* transmit FIFO full */
+#include "uart.h"
+#include "timer.h"
 
-static void uart_putc(char c)
+static void irq_enable(void)
 {
-    while (UART0_FR & UART_TXFF)
-        ;                       /* wait until there is room */
-    UART0_DR = c;
-}
-
-static void uart_puts(const char *s)
-{
-    while (*s) {
-        if (*s == '\n')
-            uart_putc('\r');    /* terminals need \r\n for a new line */
-        uart_putc(*s++);
-    }
+    unsigned int cpsr;
+    __asm__ volatile ("mrs %0, cpsr" : "=r"(cpsr));
+    cpsr &= ~0x80;                         /* clear the I (IRQ mask) bit */
+    __asm__ volatile ("msr cpsr_c, %0" :: "r"(cpsr));
 }
 
 void kmain(void)
 {
-    uart_puts("Hello from miniOS!\n");
+    uart_puts("miniOS booting...\n");
+    timer_init(1000000);                   /* about 1 second at 1 MHz */
+    irq_enable();
+    uart_puts("interrupts on, main loop running\n");
     while (1)
         ;
 }
