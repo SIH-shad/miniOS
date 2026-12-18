@@ -1,4 +1,5 @@
 #include "uart.h"
+#include "kmalloc.h"
 #include "timer.h"
 
 static void irq_enable(void)
@@ -12,9 +13,33 @@ static void irq_enable(void)
 void kmain(void)
 {
     uart_puts("miniOS booting...\n");
-    timer_init(1000000);                   /* about 1 second at 1 MHz */
-    irq_enable();
-    uart_puts("interrupts on, main loop running\n");
+
+    kmem_init();
+    uart_puts("free heap: ");
+    uart_put_dec(kmem_free_bytes());
+    uart_puts(" bytes\n");
+
+    void *a = kmalloc(100);
+    void *b = kmalloc(200);
+    void *c = kmalloc(50);
+    (void)c;
+    uart_puts("after 3 allocs:\n");
+    kmem_dump();
+
+    kfree(b);
+    uart_puts("after freeing b:\n");
+    kmem_dump();
+
+    kfree(a);
+    uart_puts("after freeing a (a+b should merge):\n");
+    kmem_dump();
+
+    void *d = kmalloc(250);
+    uart_puts("after allocating 250 into the merged hole:\n");
+    kmem_dump();
+    (void)d;
+
+    /* timer stays off for now so the output stays readable */
     while (1)
         ;
 }

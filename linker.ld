@@ -15,4 +15,7 @@ SECTIONS
     . = . + 0x1000;
     irq_stack_top = .;
 
+    . = ALIGN(16);
+    heap_start = .;
+
 }
